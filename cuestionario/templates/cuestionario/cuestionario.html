@@ -1,0 +1,166 @@
+
+{% extends 'cuestionario/base.html' %}
+{% load static %}
+
+{% block title %}Cuestionario | MatchAfinidad{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <div class="sidebar-icon">M</div>
+            <span>MatchAfinidad</span>
+        </div>
+
+        <nav class="sidebar-nav">
+            <span class="menu-label">MENÚ PRINCIPAL</span>
+            <a href="/dashboard/" class="nav-item"><span>▦</span> Panel principal</a>
+            <a href="/sesiones/" class="nav-item"><span>◷</span> Sesiones</a>
+            <a href="/cuestionario/" class="nav-item active"><span>☷</span> Cuestionario</a>
+            <a href="#" class="nav-item"><span>♙</span> Participantes</a>
+            <a href="#" class="nav-item"><span>▥</span> Resultados</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="/" class="nav-item"><span>↪</span> Cerrar sesión</a>
+        </div>
+    </aside>
+
+    <main class="dashboard-main">
+
+        <header class="dashboard-header">
+            <div>
+                <h2>Cuestionario</h2>
+                <p>Responde las preguntas para conocer tu afinidad.</p>
+            </div>
+        </header>
+
+        <section class="questionnaire-container">
+
+            <div class="questionnaire-heading">
+                <div>
+                    <span class="question-category" id="question-category">
+                        CATEGORÍA 01
+                    </span>
+
+                    <h2 id="category-name">Música</h2>
+
+                    <p>Selecciona la opción que mejor represente tu preferencia.</p>
+                </div>
+
+                <div class="question-counter">
+                    <strong id="current-question">01</strong>
+                    <span>/ 25 preguntas</span>
+                </div>
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-info">
+                    <span>Progreso del cuestionario</span>
+                    <strong id="progress-percent">0%</strong>
+                </div>
+
+                <div class="progress-bar">
+                    <div id="progress-fill" class="progress-fill"></div>
+                </div>
+            </div>
+
+            <div class="question-card">
+
+                <span class="question-number" id="question-number">
+                    PREGUNTA 01
+                </span>
+
+                <h2 id="question-text"></h2>
+
+                <p class="question-description">
+                    Elige solamente una respuesta.
+                </p>
+
+                <div class="answer-options" id="answer-options"></div>
+
+                <div class="question-navigation">
+                    <button class="btn-previous" id="previous-question" disabled>
+                        ← Anterior
+                    </button>
+
+                    <button class="btn-next" id="next-question">
+                        Siguiente →
+                    </button>
+                </div>
+
+            </div>
+
+            <div class="questionnaire-note">
+                <span>ⓘ</span>
+                Tus respuestas se utilizarán para calcular el porcentaje
+                de coincidencia con el otro participante.
+            </div>
+            
+            <!-- Panel de coincidencia entre participantes -->
+            <section class="match-panel">
+
+                <h2>Coincidencia entre participantes</h2>
+
+                <p>
+                    El porcentaje se actualizará conforme ambos participantes
+                    respondan el cuestionario.
+                </p>
+
+                <div class="match-percentage">
+                    <strong id="match-percentage">--%</strong>
+                    <span>de coincidencia</span>
+                </div>
+
+                <div class="match-progress-bar">
+                    <div id="match-progress-fill"></div>
+                </div>
+
+                <!-- Gráfica de coincidencia -->
+                <div class="match-chart-container">
+                    <h3>Distribución de respuestas</h3>
+                    <canvas id="match-chart"></canvas>
+                </div>
+
+                <div class="match-details">
+
+                    <p>
+                        <strong id="match-count">0</strong>
+                        preguntas coincidentes
+                    </p>
+
+                    <p>
+                        <strong id="evaluated-count">0</strong>
+                        preguntas respondidas por ambos
+                    </p>
+
+                </div>
+
+                <p id="match-status">
+                    Esperando respuestas de ambos participantes...
+                </p>
+
+            </section>
+
+
+        </section>
+
+        <footer class="dashboard-footer">
+            MatchAfinidad © 2026. Sistema de coincidencia de respuestas.
+        </footer>
+
+    </main>
+</div>
+
+
+<!-- Formulario oculto para obtener el token CSRF de Django -->
+<form id="csrf-form" hidden>
+    {% csrf_token %}
+</form>
+
+<!-- Preguntas obtenidas desde la base de datos mediante Django -->
+{{ preguntas|json_script:"preguntas-data" }}
+{{ respuestas_guardadas|json_script:"respuestas-data" }}
+
+{% endblock %}

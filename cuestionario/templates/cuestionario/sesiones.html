@@ -1,0 +1,320 @@
+
+{% extends 'cuestionario/base.html' %}
+
+{% block title %}Sesiones | MatchAfinidad{% endblock %}
+
+{% block content %}
+
+<div class="dashboard-container">
+
+    <aside class="sidebar">
+
+        <div class="sidebar-logo">
+            <div class="sidebar-icon">M</div>
+            <h2>MatchAfinidad</h2>
+        </div>
+
+        <p class="menu-label">MENÚ PRINCIPAL</p>
+
+        <nav class="sidebar-nav">
+            <a href="/dashboard/" class="nav-item">
+                <span>▦</span> Panel principal
+            </a>
+
+            <a href="/sesiones/" class="nav-item active">
+                <span>◷</span> Sesiones
+            </a>
+
+            <a href="/cuestionario/" class="nav-item">
+                <span>☷</span> Cuestionarios
+            </a>
+
+            <a href="#" class="nav-item">
+                <span>♧</span> Participantes
+            </a>
+
+            <a href="#" class="nav-item">
+                <span>▥</span> Resultados
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="/" class="nav-item logout">
+                <span>↪</span> Cerrar sesión
+            </a>
+        </div>
+
+    </aside>
+
+    <main class="dashboard-main">
+
+        <header class="dashboard-header">
+            <div>
+                <h1>Administración de sesiones</h1>
+                <p>Organiza las sesiones de comparación de afinidad.</p>
+            </div>
+        </header>
+
+        <section class="session-banner">
+            <div>
+                <h2>Gestiona tus sesiones</h2>
+                <p>
+                    Crea una sesión, comparte su código y permite
+                    que dos participantes contesten el cuestionario.
+                </p>
+            </div>
+            <div class="session-banner-icon">◷</div>
+        </section>
+
+        <section class="session-summary">
+
+            <article class="stat-card">
+                <div class="stat-icon purple">▣</div>
+                <p>Total de sesiones</p>
+                <h2>{{ total_sesiones|default:0 }}</h2>
+            </article>
+
+            <article class="stat-card">
+                <div class="stat-icon green">✓</div>
+                <p>Sesiones completadas</p>
+                <h2>{{ sesiones_completadas|default:0 }}</h2>
+            </article>
+
+            <article class="stat-card">
+                <div class="stat-icon orange">◷</div>
+                <p>Sesiones pendientes</p>
+                <h2>{{ sesiones_pendientes|default:0 }}</h2>
+            </article>
+
+        </section>
+
+        <section class="session-panel">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Crear nueva sesión</h2>
+                    <p>Configura una nueva comparación entre dos personas.</p>
+                </div>
+            </div>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="form-message">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+                        
+            {% if credenciales %}
+
+                <div class="session-panel">
+
+                    <h2>Credenciales de acceso</h2>
+
+                    <p>
+                        Comparte el código de sesión con ambos participantes.
+                        Cada persona debe recibir únicamente su propio token.
+                    </p>
+
+                    <div class="form-group">
+                        <label>Código de sesión compartido</label>
+
+                        <input
+                            type="text"
+                            value="{{ credenciales.codigo }}"
+                            readonly
+                        >
+                    </div>
+
+                    {% for participante in credenciales.participantes %}
+
+                        <div class="session-item">
+
+                            <h3>Participante {{ participante.numero }}</h3>
+
+                            <p>
+                                <strong>Nombre:</strong>
+                                {{ participante.nombre }}
+                            </p>
+
+                            <div class="form-group">
+                                <label>Token de acceso personal</label>
+
+                                <input
+                                    type="password"
+                                    id="token-{{ participante.numero }}"
+                                    value="{{ participante.token }}"
+                                    readonly
+                                >
+                            </div>
+
+                            <button
+                                type="button"
+                                class="btn-primary"
+                                onclick="
+                                    const campo = document.getElementById('token-{{ participante.numero }}');
+                                    campo.type = campo.type === 'password' ? 'text' : 'password';
+                                "
+                            >
+                                Mostrar / ocultar token
+                            </button>
+
+                            <button
+                                type="button"
+                                class="btn-primary"
+                                onclick="
+                                    navigator.clipboard.writeText(
+                                        document.getElementById('token-{{ participante.numero }}').value
+                                    ).then(() => alert('Token copiado correctamente'));
+                                "
+                            >
+                                Copiar token
+                            </button>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% endif %}
+
+
+            <form class="session-form" method="POST">
+
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label for="nombre_sesion">Nombre de la sesión</label>
+                    <input
+                        type="text"
+                        id="nombre_sesion"
+                        name="nombre_sesion"
+                        placeholder="Ej. Sesión de afinidad 01"
+                        maxlength="150"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="descripcion">Descripción</label>
+                    <textarea
+                        id="descripcion"
+                        name="descripcion"
+                        rows="3"
+                        placeholder="Describe brevemente el propósito de la sesión..."
+                    ></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="participante1">Nombre del participante 1</label>
+                    <input
+                        type="text"
+                        id="participante1"
+                        name="participante1"
+                        placeholder="Nombre del primer participante"
+                        maxlength="100"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="participante2">Nombre del participante 2</label>
+                    <input
+                        type="text"
+                        id="participante2"
+                        name="participante2"
+                        placeholder="Nombre del segundo participante"
+                        maxlength="100"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label>Número de participantes</label>
+                    <input type="text" value="2 participantes" disabled>
+                </div>
+
+                <div class="form-group">
+                    <label>Número de preguntas</label>
+                    <input type="text" value="25 preguntas" disabled>
+                </div>
+
+                <button type="submit" class="btn-primary session-submit">
+                    + Crear sesión
+                </button>
+
+            </form>
+
+        </section>
+
+        <section class="session-panel">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Sesiones registradas</h2>
+                    <p>Consulta las sesiones creadas en el sistema.</p>
+                </div>
+            </div>
+
+            {% if sesiones %}
+
+                {% for sesion in sesiones %}
+
+                    <div class="session-item">
+
+                        <h3>{{ sesion.nombre }}</h3>
+
+                        <p>{{ sesion.descripcion|default:"Sin descripción" }}</p>
+
+                        <p>
+                            <strong>Código:</strong>
+                            {{ sesion.codigo }}
+                        </p>
+
+                        <p>
+                            <strong>Participantes:</strong>
+                            {% for participante in sesion.participantes.all %}
+                                {{ participante.nombre }}{% if not forloop.last %}, {% endif %}
+                            {% empty %}
+                                Sin participantes
+                            {% endfor %}
+                        </p>
+
+                        <p>
+                            <strong>Estado:</strong>
+                            {% if sesion.activa %}
+                                Activa
+                            {% else %}
+                                Inactiva
+                            {% endif %}
+                        </p>
+
+                    </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <div class="session-empty">
+                    <div class="empty-icon">◷</div>
+                    <h3>Aún no hay sesiones</h3>
+                    <p>
+                        Cuando crees una sesión, aparecerá en esta sección.
+                    </p>
+                </div>
+
+            {% endif %}
+
+        </section>
+
+        <footer class="dashboard-footer">
+            MatchAfinidad © 2026 | Sistema de comparación de afinidades
+        </footer>
+
+    </main>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,24 @@
+
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('', views.login_view, name='login'),
+    path('dashboard/', views.dashboard_view, name='dashboard'),
+    path('sesiones/', views.sesiones_view, name='sesiones'),
+    path('cuestionario/', views.cuestionario_view, name='cuestionario'),
+
+    # Guardar respuestas de los participantes
+    path(
+        'guardar-respuesta/',
+        views.guardar_respuesta_view,
+        name='guardar_respuesta'
+    ),
+
+    # Consultar porcentaje de coincidencia
+    path(
+        'calcular-coincidencia/',
+        views.calcular_coincidencia_view,
+        name='calcular_coincidencia'
+    ),
+]

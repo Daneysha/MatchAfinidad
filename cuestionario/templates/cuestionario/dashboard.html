@@ -1,0 +1,210 @@
+
+{% extends 'cuestionario/base.html' %}
+
+{% block title %}Panel principal | MatchAfinidad{% endblock %}
+
+{% block content %}
+
+<div class="dashboard-container">
+
+    <!-- MENÚ LATERAL -->
+    <aside class="sidebar">
+
+        <div class="sidebar-logo">
+            <div class="sidebar-icon">M</div>
+            <h2>MatchAfinidad</h2>
+        </div>
+
+        <p class="menu-label">MENÚ PRINCIPAL</p>
+
+        <nav class="sidebar-nav">
+
+            <a href="#" class="nav-item active">
+                <span>▦</span> Panel principal
+            </a>
+
+            <a href="#" class="nav-item">
+                <span>◷</span> Sesiones
+            </a>
+
+            <a href="#" class="nav-item">
+                <span>☷</span> Cuestionarios
+            </a>
+
+            <a href="#" class="nav-item">
+                <span>♧</span> Participantes
+            </a>
+
+            <a href="#" class="nav-item">
+                <span>▥</span> Resultados
+            </a>
+
+        </nav>
+
+        <p class="menu-label">CONFIGURACIÓN</p>
+
+        <nav class="sidebar-nav">
+
+            <a href="#" class="nav-item">
+                <span>⚙</span> Ajustes
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="/" class="nav-item logout">
+                <span>↪</span> Cerrar sesión
+            </a>
+        </div>
+
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="dashboard-main">
+
+        <header class="dashboard-header">
+
+            <div>
+                <h1>Panel principal</h1>
+                <p>Bienvenido a MatchAfinidad</p>
+            </div>
+
+            <div class="admin-profile">
+                <div class="profile-avatar">A</div>
+                <div>
+                    <strong>Administrador</strong>
+                    <small>Panel de control</small>
+                </div>
+            </div>
+
+        </header>
+
+        <!-- BIENVENIDA -->
+        <section class="welcome-banner">
+
+            <div>
+                <h2>¡Bienvenido a MatchAfinidad!</h2>
+
+                <p>
+                    Administra sesiones, participantes y descubre
+                    el nivel de coincidencia entre sus respuestas.
+                </p>
+
+                <button class="welcome-button" type="button">
+                    Explorar sistema
+                </button>
+            </div>
+
+            <div class="welcome-decoration">M</div>
+
+        </section>
+
+        <!-- TARJETAS DE RESUMEN -->
+        <section class="stats-grid">
+
+            <article class="stat-card">
+                <div class="stat-icon purple">▣</div>
+                <p>Sesiones creadas</p>
+                <h2>0</h2>
+                <small>Sesiones registradas</small>
+            </article>
+
+            <article class="stat-card">
+                <div class="stat-icon blue">♧</div>
+                <p>Participantes</p>
+                <h2>0</h2>
+                <small>Personas registradas</small>
+            </article>
+
+            <article class="stat-card">
+                <div class="stat-icon green">✓</div>
+                <p>Cuestionarios completados</p>
+                <h2>0</h2>
+                <small>Respuestas finalizadas</small>
+            </article>
+
+            <article class="stat-card">
+                <div class="stat-icon orange">%</div>
+                <p>Promedio de afinidad</p>
+                <h2>0%</h2>
+                <small>Coincidencia general</small>
+            </article>
+
+        </section>
+
+        <!-- ACCIONES PRINCIPALES -->
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Acciones principales</h2>
+                    <p>Accesos rápidos del sistema</p>
+                </div>
+            </div>
+
+            <div class="actions-grid">
+
+                <article class="action-card">
+                    <div class="action-icon purple">＋</div>
+                    <h3>Crear sesión</h3>
+                    <p>
+                        Genera una nueva sesión para que dos
+                        participantes respondan el cuestionario.
+                    </p>
+                    <a href="#">Crear sesión →</a>
+                </article>
+
+                <article class="action-card">
+                    <div class="action-icon blue">☷</div>
+                    <h3>Cuestionarios</h3>
+                    <p>
+                        Consulta las preguntas y categorías
+                        del cuestionario de afinidad.
+                    </p>
+                    <a href="#">Ver cuestionarios →</a>
+                </article>
+
+                <article class="action-card">
+                    <div class="action-icon green">▥</div>
+                    <h3>Consultar resultados</h3>
+                    <p>
+                        Visualiza los porcentajes de coincidencia
+                        entre los participantes.
+                    </p>
+                    <a href="#">Ver resultados →</a>
+                </article>
+
+            </div>
+
+        </section>
+
+        <!-- ACTIVIDAD RECIENTE -->
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Actividad reciente</h2>
+                    <p>Últimos movimientos del sistema</p>
+                </div>
+            </div>
+
+            <div class="activity-empty">
+                <div class="empty-icon">◷</div>
+                <h3>Sin actividad registrada</h3>
+                <p>
+                    Cuando se creen sesiones y se registren
+                    participantes, aparecerán aquí.
+                </p>
+            </div>
+
+        </section>
+
+        <footer class="dashboard-footer">
+            MatchAfinidad © 2026 | Sistema de comparación de afinidades
+        </footer>
+
+    </main>
+
+</div>
+
+{% endblock %}

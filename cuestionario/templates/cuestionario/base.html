@@ -1,0 +1,28 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}MatchAfinidad{% endblock %}</title>
+
+    {% load static %}
+
+    <link rel="stylesheet"
+          href="{% static 'cuestionario/css/estilos.css' %}">
+</head>
+
+<body>
+
+    {% block content %}
+    {% endblock %}
+
+    <!-- Biblioteca para crear gráficas -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- JavaScript del cuestionario -->
+    <script src="{% static 'cuestionario/js/cuestionario.js' %}"></script>
+
+</body>
+</html>
