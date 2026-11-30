@@ -1045,6 +1045,44 @@ button, input {
     transition: width 0.4s ease;
 }
 
+.match-sound-control {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 18px;
+}
+
+#toggle-match-sound {
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 9px;
+    background: #635bdb;
+    color: #ffffff;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+#toggle-match-sound:hover {
+    background: #5149c6;
+    transform: translateY(-1px);
+}
+
+#toggle-match-sound:focus-visible {
+    outline: 3px solid rgba(99, 91, 219, 0.3);
+    outline-offset: 3px;
+}
+
+#match-sound-status {
+    margin: 0;
+    color: #6b7280;
+    font-size: 13px;
+}
+
 .match-details {
     display: flex;
     justify-content: space-around;
@@ -1079,5 +1117,10 @@ button, input {
 
     .match-chart-container {
         height: 270px;
+    }
+
+    .match-sound-control {
+        flex-direction: column;
+        text-align: center;
     }
 }
