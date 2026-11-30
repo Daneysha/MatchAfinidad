@@ -26,8 +26,11 @@ document.addEventListener("DOMContentLoaded", function () {
     const categoryName = document.getElementById("category-name");
     const questionCategory = document.getElementById("question-category");
     const currentQuestion = document.getElementById("current-question");
+    const questionTotalLabel = document.getElementById("question-total-label");
     const progressPercent = document.getElementById("progress-percent");
     const progressFill = document.getElementById("progress-fill");
+    const answeredQuestionCount = document.getElementById("answered-question-count");
+    const totalQuestionCount = document.getElementById("total-question-count");
     const questionText = document.getElementById("question-text");
     const questionNumber = document.getElementById("question-number");
     const answerOptions = document.getElementById("answer-options");
@@ -93,7 +96,14 @@ document.addEventListener("DOMContentLoaded", function () {
                     tooltip: {
                         callbacks: {
                             label: function (context) {
-                                return `${context.label}: ${context.raw}`;
+                                    const total = context.dataset.data.reduce(
+                                        (sum, value) => sum + Number(value),
+                                        0
+                                    );
+                                    const parte = total
+                                        ? `${((Number(context.raw) / total) * 100).toFixed(1)}%`
+                                        : "0%";
+                                    return `${context.label}: ${context.raw} (${parte})`;
                             }
                         }
                     }
@@ -111,6 +121,28 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Controlar la pregunta que se está mostrando
     let preguntaActual = 0;
+
+    // El avance representa respuestas guardadas, no la pregunta que se está viendo.
+    function actualizarProgreso() {
+        const total = preguntas.length;
+        const respondidas = preguntas.reduce(
+            (cantidad, pregunta) => cantidad + (respuestas[pregunta.codigo] ? 1 : 0),
+            0
+        );
+        const progreso = total ? Math.round((respondidas / total) * 100) : 0;
+
+        if (questionTotalLabel) {
+            questionTotalLabel.textContent = `/ ${total} preguntas`;
+        }
+        if (answeredQuestionCount) {
+            answeredQuestionCount.textContent = respondidas;
+        }
+        if (totalQuestionCount) {
+            totalQuestionCount.textContent = total;
+        }
+        progressPercent.textContent = `${progreso}%`;
+        progressFill.style.width = `${progreso}%`;
+    }
 
     // Obtener el token CSRF
     function obtenerCSRF() {
@@ -299,11 +331,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         questionText.textContent = pregunta.texto;
 
-        // Actualizar progreso del cuestionario
-        const progreso = Math.round((numero / total) * 100);
-
-        progressPercent.textContent = `${progreso}%`;
-        progressFill.style.width = `${progreso}%`;
+        // Mantener visible el avance real aunque se navegue entre preguntas.
+        actualizarProgreso();
 
         // Limpiar opciones
         answerOptions.innerHTML = "";
@@ -349,6 +378,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (guardada) {
 
                     respuestas[pregunta.codigo] = opcion.clave;
+                    actualizarProgreso();
 
                     answerOptions
                         .querySelectorAll(".answer-option")

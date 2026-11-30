@@ -51,13 +51,18 @@
 
                 <div class="question-counter">
                     <strong id="current-question">01</strong>
-                    <span>/ 25 preguntas</span>
+                    <span id="question-total-label">/ 0 preguntas</span>
                 </div>
             </div>
 
             <div class="progress-container">
                 <div class="progress-info">
-                    <span>Progreso del cuestionario</span>
+                    <span>
+                        Respondidas:
+                        <strong id="answered-question-count">0</strong>
+                        de
+                        <strong id="total-question-count">0</strong>
+                    </span>
                     <strong id="progress-percent">0%</strong>
                 </div>
 
@@ -120,7 +125,8 @@
                 <!-- Gráfica de coincidencia -->
                 <div class="match-chart-container">
                     <h3>Distribución de respuestas</h3>
-                    <canvas id="match-chart"></canvas>
+                    <canvas id="match-chart" role="img"
+                            aria-label="Gráfica de coincidencias y diferencias entre respuestas"></canvas>
                 </div>
 
                 <div class="match-details">
