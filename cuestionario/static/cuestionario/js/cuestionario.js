@@ -26,8 +26,11 @@ document.addEventListener("DOMContentLoaded", function () {
     const categoryName = document.getElementById("category-name");
     const questionCategory = document.getElementById("question-category");
     const currentQuestion = document.getElementById("current-question");
+    const questionTotalLabel = document.getElementById("question-total-label");
     const progressPercent = document.getElementById("progress-percent");
     const progressFill = document.getElementById("progress-fill");
+    const answeredQuestionCount = document.getElementById("answered-question-count");
+    const totalQuestionCount = document.getElementById("total-question-count");
     const questionText = document.getElementById("question-text");
     const questionNumber = document.getElementById("question-number");
     const answerOptions = document.getElementById("answer-options");
@@ -40,6 +43,12 @@ document.addEventListener("DOMContentLoaded", function () {
     const matchCount = document.getElementById("match-count");
     const evaluatedCount = document.getElementById("evaluated-count");
     const matchStatus = document.getElementById("match-status");
+    const soundToggleButton = document.getElementById("toggle-match-sound");
+    const soundStatus = document.getElementById("match-sound-status");
+
+    let audioContext = null;
+    let sonidoActivo = false;
+    let ultimoPorcentajeConSonido = null;
 
     // Elemento donde se dibujará la gráfica
     const matchChartCanvas = document.getElementById("match-chart");
@@ -93,7 +102,14 @@ document.addEventListener("DOMContentLoaded", function () {
                     tooltip: {
                         callbacks: {
                             label: function (context) {
-                                return `${context.label}: ${context.raw}`;
+                                    const total = context.dataset.data.reduce(
+                                        (sum, value) => sum + Number(value),
+                                        0
+                                    );
+                                    const parte = total
+                                        ? `${((Number(context.raw) / total) * 100).toFixed(1)}%`
+                                        : "0%";
+                                    return `${context.label}: ${context.raw} (${parte})`;
                             }
                         }
                     }
@@ -112,6 +128,28 @@ document.addEventListener("DOMContentLoaded", function () {
     // Controlar la pregunta que se está mostrando
     let preguntaActual = 0;
 
+    // El avance representa respuestas guardadas, no la pregunta que se está viendo.
+    function actualizarProgreso() {
+        const total = preguntas.length;
+        const respondidas = preguntas.reduce(
+            (cantidad, pregunta) => cantidad + (respuestas[pregunta.codigo] ? 1 : 0),
+            0
+        );
+        const progreso = total ? Math.round((respondidas / total) * 100) : 0;
+
+        if (questionTotalLabel) {
+            questionTotalLabel.textContent = `/ ${total} preguntas`;
+        }
+        if (answeredQuestionCount) {
+            answeredQuestionCount.textContent = respondidas;
+        }
+        if (totalQuestionCount) {
+            totalQuestionCount.textContent = total;
+        }
+        progressPercent.textContent = `${progreso}%`;
+        progressFill.style.width = `${progreso}%`;
+    }
+
     // Obtener el token CSRF
     function obtenerCSRF() {
         const elemento = document.querySelector(
@@ -119,6 +157,89 @@ document.addEventListener("DOMContentLoaded", function () {
         );
 
         return elemento ? elemento.value : "";
+    }
+
+    // Reproduce una señal distinta según el rango de afinidad.
+    function reproducirSonidoAfinidad(porcentaje) {
+        if (
+            !sonidoActivo ||
+            !audioContext ||
+            !Number.isFinite(porcentaje) ||
+            porcentaje === ultimoPorcentajeConSonido
+        ) {
+            return;
+        }
+
+        ultimoPorcentajeConSonido = porcentaje;
+
+        let frecuencias;
+        if (porcentaje < 40) {
+            frecuencias = [220];
+        } else if (porcentaje < 70) {
+            frecuencias = [330, 392];
+        } else {
+            frecuencias = [523, 659, 784];
+        }
+
+        const inicio = audioContext.currentTime;
+        frecuencias.forEach((frecuencia, indice) => {
+            const oscilador = audioContext.createOscillator();
+            const volumen = audioContext.createGain();
+            const comienza = inicio + indice * 0.12;
+            const termina = comienza + 0.16;
+
+            oscilador.type = "sine";
+            oscilador.frequency.setValueAtTime(frecuencia, comienza);
+            volumen.gain.setValueAtTime(0.0001, comienza);
+            volumen.gain.exponentialRampToValueAtTime(0.07, comienza + 0.02);
+            volumen.gain.exponentialRampToValueAtTime(0.0001, termina);
+
+            oscilador.connect(volumen);
+            volumen.connect(audioContext.destination);
+            oscilador.start(comienza);
+            oscilador.stop(termina + 0.02);
+        });
+    }
+
+    // El sonido se activa solo después de una acción explícita de la persona.
+    if (soundToggleButton && soundStatus) {
+        soundToggleButton.addEventListener("click", async function () {
+            if (sonidoActivo) {
+                sonidoActivo = false;
+                soundToggleButton.textContent = "Activar sonido";
+                soundToggleButton.setAttribute("aria-pressed", "false");
+                soundStatus.textContent = "Sonido desactivado.";
+                return;
+            }
+
+            const AudioContextDisponible =
+                window.AudioContext || window.webkitAudioContext;
+
+            if (!AudioContextDisponible) {
+                soundStatus.textContent =
+                    "Este navegador no permite reproducir el sonido.";
+                return;
+            }
+
+            try {
+                audioContext = audioContext || new AudioContextDisponible();
+                await audioContext.resume();
+                sonidoActivo = true;
+                soundToggleButton.textContent = "Desactivar sonido";
+                soundToggleButton.setAttribute("aria-pressed", "true");
+                soundStatus.textContent =
+                    "Sonido activado: cambiará según la afinidad.";
+
+                const porcentajeActual = Number.parseFloat(
+                    matchPercentage.textContent
+                );
+                reproducirSonidoAfinidad(porcentajeActual);
+            } catch (error) {
+                console.error("No se pudo activar el sonido:", error);
+                soundStatus.textContent =
+                    "No se pudo activar el sonido en este navegador.";
+            }
+        });
     }
 
     // Guardar respuesta en la base de datos
@@ -210,6 +331,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 matchStatus.textContent =
                     "Esperando respuestas de ambos participantes...";
+                ultimoPorcentajeConSonido = null;
 
                 // Reiniciar gráfica
                 if (graficaCoincidencia) {
@@ -233,6 +355,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             // Actualizar porcentaje
             matchPercentage.textContent = `${porcentaje}%`;
+            reproducirSonidoAfinidad(porcentaje);
 
             matchProgressFill.style.width =
                 `${Math.max(0, Math.min(100, porcentaje))}%`;
@@ -299,11 +422,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         questionText.textContent = pregunta.texto;
 
-        // Actualizar progreso del cuestionario
-        const progreso = Math.round((numero / total) * 100);
-
-        progressPercent.textContent = `${progreso}%`;
-        progressFill.style.width = `${progreso}%`;
+        // Mantener visible el avance real aunque se navegue entre preguntas.
+        actualizarProgreso();
 
         // Limpiar opciones
         answerOptions.innerHTML = "";
@@ -349,6 +469,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (guardada) {
 
                     respuestas[pregunta.codigo] = opcion.clave;
+                    actualizarProgreso();
 
                     answerOptions
                         .querySelectorAll(".answer-option")
