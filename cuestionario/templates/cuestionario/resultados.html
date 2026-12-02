@@ -1,0 +1,229 @@
+
+{% extends 'cuestionario/base.html' %}
+
+{% block title %}Resultados | MatchAfinidad{% endblock %}
+
+{% block content %}
+
+<div class="dashboard-container">
+
+    <!-- MENÚ LATERAL -->
+    <aside class="sidebar">
+
+        <div class="sidebar-logo">
+            <div class="sidebar-icon">M</div>
+            <h2>MatchAfinidad</h2>
+        </div>
+
+        <p class="menu-label">MENÚ PRINCIPAL</p>
+
+        <nav class="sidebar-nav">
+
+            <a href="{% url 'dashboard' %}" class="nav-item">
+                <span>▦</span> Panel principal
+            </a>
+
+            <a href="{% url 'sesiones' %}" class="nav-item">
+                <span>◷</span> Sesiones
+            </a>
+
+            <a href="{% url 'cuestionarios' %}" class="nav-item">
+                <span>☷</span> Cuestionarios
+            </a>
+
+            <a href="{% url 'participantes' %}" class="nav-item">
+                <span>♧</span> Participantes
+            </a>
+
+            <a href="{% url 'resultados' %}" class="nav-item active">
+                <span>▥</span> Resultados
+            </a>
+
+        </nav>
+
+        <p class="menu-label">CONFIGURACIÓN</p>
+
+        <nav class="sidebar-nav">
+            <a href="#" class="nav-item">
+                <span>⚙</span> Ajustes
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="{% url 'login' %}" class="nav-item logout">
+                <span>↪</span> Cerrar sesión
+            </a>
+        </div>
+
+    </aside>
+
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="dashboard-main">
+
+        <header class="dashboard-header">
+
+            <div>
+                <h1>Resultados</h1>
+                <p>Consulta el nivel de afinidad entre participantes</p>
+            </div>
+
+            <div class="admin-profile">
+                <div class="profile-avatar">A</div>
+                <div>
+                    <strong>Administrador</strong>
+                    <small>Panel de control</small>
+                </div>
+            </div>
+
+        </header>
+
+
+        <!-- RESUMEN -->
+        <section class="stats-grid">
+
+            <article class="stat-card">
+                <div class="stat-icon purple">▥</div>
+                <p>Sesiones evaluadas</p>
+                <h2>{{ total_sesiones }}</h2>
+                <small>Sesiones registradas</small>
+            </article>
+
+        </section>
+
+
+        <!-- RESULTADOS -->
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Resultados de afinidad</h2>
+                    <p>Comparación de las respuestas de cada pareja</p>
+                </div>
+            </div>
+
+
+            <div class="results-grid">
+
+                {% for resultado in resultados %}
+
+                    <article class="action-card">
+
+                        <div class="action-icon purple">%</div>
+
+                        <h3>{{ resultado.sesion.nombre }}</h3>
+
+                        <p>
+                            Código:
+                            <strong>{{ resultado.sesion.codigo }}</strong>
+                        </p>
+
+                        <div class="result-participants">
+
+                            {% for participante in resultado.participantes %}
+
+                                <p>
+                                    Participante {{ participante.numero }}:
+                                    <strong>{{ participante.nombre }}</strong>
+                                </p>
+
+                            {% empty %}
+
+                                <p>Sin participantes registrados.</p>
+
+                            {% endfor %}
+
+                        </div>
+
+                        <div class="result-details">
+
+                            <p>
+                                Preguntas evaluadas:
+                                <strong>
+                                    {{ resultado.preguntas_evaluadas }}
+                                </strong>
+                            </p>
+
+                            <p>
+                                Coincidencias:
+                                <strong>
+                                    {{ resultado.coincidencias }}
+                                </strong>
+                            </p>
+
+                        </div>
+
+
+                        {% if resultado.porcentaje != None %}
+
+                            <div class="affinity-result">
+
+                                <h2>{{ resultado.porcentaje }}%</h2>
+
+                                <p>Porcentaje de afinidad</p>
+
+                            </div>
+
+                        {% else %}
+
+                            <div class="affinity-result">
+                                <h2>--</h2>
+                                <p>Aún no hay respuestas comunes</p>
+                            </div>
+
+                        {% endif %}
+
+
+                        {% if resultado.completada %}
+
+                            <span class="status-active">
+                                Cuestionario completado
+                            </span>
+
+                        {% else %}
+
+                            <span class="status-inactive">
+                                Cuestionario pendiente
+                            </span>
+
+                        {% endif %}
+
+                    </article>
+
+                {% empty %}
+
+                    <div class="activity-empty">
+
+                        <div class="empty-icon">▥</div>
+
+                        <h3>No hay resultados disponibles</h3>
+
+                        <p>
+                            Cuando se creen sesiones y los participantes
+                            respondan el cuestionario, sus resultados
+                            aparecerán aquí.
+                        </p>
+
+                        <a href="{% url 'sesiones' %}">
+                            Crear sesión →
+                        </a>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+
+        <footer class="dashboard-footer">
+            MatchAfinidad © 2026 |
+            Sistema de comparación de afinidades
+        </footer>
+
+    </main>
+
+</div>
+
+{% endblock %}

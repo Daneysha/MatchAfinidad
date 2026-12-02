@@ -1,0 +1,186 @@
+
+{% extends 'cuestionario/base.html' %}
+
+{% block title %}Participantes | MatchAfinidad{% endblock %}
+
+{% block content %}
+
+<div class="dashboard-container">
+
+    <!-- MENÚ LATERAL -->
+    <aside class="sidebar">
+
+        <div class="sidebar-logo">
+            <div class="sidebar-icon">M</div>
+            <h2>MatchAfinidad</h2>
+        </div>
+
+        <p class="menu-label">MENÚ PRINCIPAL</p>
+
+        <nav class="sidebar-nav">
+
+            <a href="{% url 'dashboard' %}" class="nav-item">
+                <span>▦</span> Panel principal
+            </a>
+
+            <a href="{% url 'sesiones' %}" class="nav-item">
+                <span>◷</span> Sesiones
+            </a>
+
+            <a href="#" class="nav-item">
+                <span>☷</span> Cuestionarios
+            </a>
+
+            <a href="{% url 'participantes' %}" class="nav-item active">
+                <span>♧</span> Participantes
+            </a>
+
+            <a href="{% url 'resultados' %}" class="nav-item">
+                <span>▥</span> Resultados
+            </a>
+
+        </nav>
+
+        <p class="menu-label">CONFIGURACIÓN</p>
+
+        <nav class="sidebar-nav">
+            <a href="#" class="nav-item">
+                <span>⚙</span> Ajustes
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="{% url 'login' %}" class="nav-item logout">
+                <span>↪</span> Cerrar sesión
+            </a>
+        </div>
+
+    </aside>
+
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="dashboard-main">
+
+        <header class="dashboard-header">
+
+            <div>
+                <h1>Participantes</h1>
+                <p>Consulta las personas registradas en MatchAfinidad</p>
+            </div>
+
+            <div class="admin-profile">
+                <div class="profile-avatar">A</div>
+                <div>
+                    <strong>Administrador</strong>
+                    <small>Panel de control</small>
+                </div>
+            </div>
+
+        </header>
+
+
+        <!-- RESUMEN -->
+        <section class="stats-grid">
+
+            <article class="stat-card">
+                <div class="stat-icon blue">♧</div>
+                <p>Total de participantes</p>
+                <h2>{{ total_participantes }}</h2>
+                <small>Personas registradas</small>
+            </article>
+
+        </section>
+
+
+        <!-- TABLA DE PARTICIPANTES -->
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Lista de participantes</h2>
+                    <p>Participantes registrados en cada sesión</p>
+                </div>
+
+                <a href="{% url 'sesiones' %}">
+                    Crear sesión →
+                </a>
+            </div>
+
+
+            <div class="table-container">
+
+                <table class="data-table">
+
+                    <thead>
+                        <tr>
+                            <th>Participante</th>
+                            <th>Número</th>
+                            <th>Sesión</th>
+                            <th>Código</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for participante in participantes %}
+
+                            <tr>
+                                <td>
+                                    <strong>{{ participante.nombre }}</strong>
+                                </td>
+
+                                <td>
+                                    Participante {{ participante.numero }}
+                                </td>
+
+                                <td>
+                                    {{ participante.sesion.nombre }}
+                                </td>
+
+                                <td>
+                                    {{ participante.sesion.codigo }}
+                                </td>
+
+                                <td>
+                                    {% if participante.sesion.activa %}
+                                        <span class="status-active">
+                                            Activa
+                                        </span>
+                                    {% else %}
+                                        <span class="status-inactive">
+                                            Inactiva
+                                        </span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+
+                        {% empty %}
+
+                            <tr>
+                                <td colspan="5">
+                                    No hay participantes registrados.
+                                </td>
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <footer class="dashboard-footer">
+            MatchAfinidad © 2026 |
+            Sistema de comparación de afinidades
+        </footer>
+
+    </main>
+
+</div>
+
+{% endblock %}

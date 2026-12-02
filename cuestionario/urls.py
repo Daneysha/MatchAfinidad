@@ -6,6 +6,8 @@ urlpatterns = [
     path('', views.login_view, name='login'),
     path('dashboard/', views.dashboard_view, name='dashboard'),
     path('sesiones/', views.sesiones_view, name='sesiones'),
+    path('participantes/', views.participantes_view, name='participantes'),
+    path('resultados/', views.resultados_view, name='resultados'),
     path('cuestionario/', views.cuestionario_view, name='cuestionario'),
 
     # Guardar respuestas de los participantes

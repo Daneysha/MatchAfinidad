@@ -68,8 +68,60 @@ def login_view(request):
     return render(request, 'cuestionario/login.html')
 
 
+
 def dashboard_view(request):
-    return render(request, 'cuestionario/dashboard.html')
+
+    # Recuperar las sesiones registradas
+    sesiones = (
+        SesionMatch.objects
+        .prefetch_related('participantes')
+        .order_by('-id')
+    )
+
+    # Estadísticas generales
+    total_sesiones = sesiones.count()
+    total_participantes = Participante.objects.count()
+
+    # Total de preguntas activas
+    total_preguntas = Pregunta.objects.filter(
+        activa=True
+    ).count()
+
+    # Contar sesiones completadas
+    sesiones_completadas = 0
+
+    for sesion in sesiones:
+
+        participantes = list(sesion.participantes.all())
+
+        if (
+            total_preguntas > 0
+            and len(participantes) == 2
+            and all(
+                participante.respuestas.count() >= total_preguntas
+                for participante in participantes
+            )
+        ):
+            sesiones_completadas += 1
+
+    sesiones_pendientes = (
+        total_sesiones - sesiones_completadas
+    )
+
+    # Enviar información al dashboard
+    contexto = {
+        'sesiones': sesiones,
+        'total_sesiones': total_sesiones,
+        'total_participantes': total_participantes,
+        'sesiones_completadas': sesiones_completadas,
+        'sesiones_pendientes': sesiones_pendientes,
+    }
+
+    return render(
+        request,
+        'cuestionario/dashboard.html',
+        contexto
+    )
 
 
 def sesiones_view(request):
@@ -490,3 +542,129 @@ def calcular_coincidencia_view(request):
         'preguntas_evaluadas': total_evaluadas,
         'porcentaje': porcentaje,
     })
+
+# ==========================================
+# VISTA DE PARTICIPANTES
+# ==========================================
+
+def participantes_view(request):
+
+    participantes = (
+        Participante.objects
+        .select_related('sesion')
+        .order_by('-sesion__creada_en', 'numero')
+    )
+
+    contexto = {
+        'participantes': participantes,
+        'total_participantes': participantes.count(),
+    }
+
+    return render(
+        request,
+        'cuestionario/participantes.html',
+        contexto
+    )
+
+
+# ==========================================
+# VISTA DE RESULTADOS
+# ==========================================
+
+def resultados_view(request):
+
+    sesiones = (
+        SesionMatch.objects
+        .prefetch_related('participantes')
+        .order_by('-creada_en')
+    )
+
+    total_preguntas = Pregunta.objects.filter(
+        activa=True
+    ).count()
+
+    resultados = []
+
+    for sesion in sesiones:
+
+        participantes = list(
+            sesion.participantes.all().order_by('numero')
+        )
+
+        coincidencias = 0
+        preguntas_evaluadas = 0
+        porcentaje = None
+        completada = False
+
+        if len(participantes) == 2:
+
+            # Recuperar respuestas de ambos participantes
+            respuestas_p1 = {
+                respuesta.pregunta_id: (
+                    respuesta.coordenada_x,
+                    respuesta.coordenada_y
+                )
+                for respuesta in Respuesta.objects.filter(
+                    participante=participantes[0],
+                    pregunta__activa=True
+                )
+            }
+
+            respuestas_p2 = {
+                respuesta.pregunta_id: (
+                    respuesta.coordenada_x,
+                    respuesta.coordenada_y
+                )
+                for respuesta in Respuesta.objects.filter(
+                    participante=participantes[1],
+                    pregunta__activa=True
+                )
+            }
+
+            # Preguntas que ambos han respondido
+            preguntas_comunes = (
+                respuestas_p1.keys() & respuestas_p2.keys()
+            )
+
+            preguntas_evaluadas = len(preguntas_comunes)
+
+            # Comparar las coordenadas de sus respuestas
+            coincidencias = sum(
+                1
+                for pregunta_id in preguntas_comunes
+                if respuestas_p1[pregunta_id] == respuestas_p2[pregunta_id]
+            )
+
+            # Calcular porcentaje de afinidad
+            if preguntas_evaluadas > 0:
+                porcentaje = round(
+                    (coincidencias / preguntas_evaluadas) * 100,
+                    2
+                )
+
+            # Comprobar si ambos terminaron el cuestionario
+            completada = (
+                total_preguntas > 0
+                and len(respuestas_p1) >= total_preguntas
+                and len(respuestas_p2) >= total_preguntas
+            )
+
+        resultados.append({
+            'sesion': sesion,
+            'participantes': participantes,
+            'coincidencias': coincidencias,
+            'preguntas_evaluadas': preguntas_evaluadas,
+            'porcentaje': porcentaje,
+            'completada': completada,
+        })
+
+    contexto = {
+        'resultados': resultados,
+        'total_sesiones': len(resultados),
+    }
+
+    return render(
+        request,
+        'cuestionario/resultados.html',
+        contexto
+    )

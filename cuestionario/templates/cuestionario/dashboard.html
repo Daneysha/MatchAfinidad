@@ -19,24 +19,29 @@
 
         <nav class="sidebar-nav">
 
-            <a href="#" class="nav-item active">
-                <span>▦</span> Panel principal
+            <a href="{% url 'dashboard' %}" class="nav-item active">
+                <span>▦</span>
+                Panel principal
+            </a>
+
+            <a href="{% url 'sesiones' %}" class="nav-item">
+                <span>◷</span>
+                Sesiones
             </a>
 
             <a href="#" class="nav-item">
-                <span>◷</span> Sesiones
+                <span>☷</span>
+                Cuestionarios
             </a>
 
-            <a href="#" class="nav-item">
-                <span>☷</span> Cuestionarios
+            <a href="{% url 'participantes' %}" class="nav-item">
+                <span>♧</span>
+                Participantes
             </a>
 
-            <a href="#" class="nav-item">
-                <span>♧</span> Participantes
-            </a>
-
-            <a href="#" class="nav-item">
-                <span>▥</span> Resultados
+            <a href="{% url 'resultados' %}" class="nav-item">
+                <span>▥</span>
+                Resultados
             </a>
 
         </nav>
@@ -46,22 +51,28 @@
         <nav class="sidebar-nav">
 
             <a href="#" class="nav-item">
-                <span>⚙</span> Ajustes
+                <span>⚙</span>
+                Ajustes
             </a>
 
         </nav>
 
         <div class="sidebar-bottom">
-            <a href="/" class="nav-item logout">
-                <span>↪</span> Cerrar sesión
+
+            <a href="{% url 'login' %}" class="nav-item logout">
+                <span>↪</span>
+                Cerrar sesión
             </a>
+
         </div>
 
     </aside>
 
+
     <!-- CONTENIDO PRINCIPAL -->
     <main class="dashboard-main">
 
+        <!-- ENCABEZADO -->
         <header class="dashboard-header">
 
             <div>
@@ -70,19 +81,42 @@
             </div>
 
             <div class="admin-profile">
+
                 <div class="profile-avatar">A</div>
+
                 <div>
                     <strong>Administrador</strong>
                     <small>Panel de control</small>
                 </div>
+
             </div>
 
         </header>
+
+
+        <!-- MENSAJES DE DJANGO -->
+        {% if messages %}
+
+            <div class="dashboard-messages">
+
+                {% for message in messages %}
+
+                    <div class="dashboard-message {{ message.tags }}">
+                        {{ message }}
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% endif %}
+
 
         <!-- BIENVENIDA -->
         <section class="welcome-banner">
 
             <div>
+
                 <h2>¡Bienvenido a MatchAfinidad!</h2>
 
                 <p>
@@ -90,117 +124,243 @@
                     el nivel de coincidencia entre sus respuestas.
                 </p>
 
-                <button class="welcome-button" type="button">
+                <a href="{% url 'sesiones' %}" class="welcome-button">
                     Explorar sistema
-                </button>
+                </a>
+
             </div>
 
             <div class="welcome-decoration">M</div>
 
         </section>
 
+
         <!-- TARJETAS DE RESUMEN -->
         <section class="stats-grid">
 
+            <!-- SESIONES -->
             <article class="stat-card">
+
                 <div class="stat-icon purple">▣</div>
+
                 <p>Sesiones creadas</p>
-                <h2>0</h2>
+
+                <h2>{{ total_sesiones|default:0 }}</h2>
+
                 <small>Sesiones registradas</small>
+
             </article>
 
-            <article class="stat-card">
+
+            <!-- PARTICIPANTES -->
+            <a href="{% url 'participantes' %}" class="stat-card">
+
                 <div class="stat-icon blue">♧</div>
+
                 <p>Participantes</p>
-                <h2>0</h2>
+
+                <h2>{{ total_participantes|default:0 }}</h2>
+
                 <small>Personas registradas</small>
-            </article>
 
+            </a>
+
+
+            <!-- COMPLETADAS -->
             <article class="stat-card">
+
                 <div class="stat-icon green">✓</div>
+
                 <p>Cuestionarios completados</p>
-                <h2>0</h2>
-                <small>Respuestas finalizadas</small>
+
+                <h2>{{ sesiones_completadas|default:0 }}</h2>
+
+                <small>Sesiones finalizadas</small>
+
             </article>
 
+
+            <!-- PENDIENTES -->
             <article class="stat-card">
-                <div class="stat-icon orange">%</div>
-                <p>Promedio de afinidad</p>
-                <h2>0%</h2>
-                <small>Coincidencia general</small>
+
+                <div class="stat-icon orange">◷</div>
+
+                <p>Sesiones pendientes</p>
+
+                <h2>{{ sesiones_pendientes|default:0 }}</h2>
+
+                <small>Sesiones por completar</small>
+
             </article>
 
         </section>
+
 
         <!-- ACCIONES PRINCIPALES -->
         <section class="dashboard-section">
 
             <div class="section-heading">
+
                 <div>
                     <h2>Acciones principales</h2>
                     <p>Accesos rápidos del sistema</p>
                 </div>
+
             </div>
+
 
             <div class="actions-grid">
 
+                <!-- CREAR SESIÓN -->
                 <article class="action-card">
+
                     <div class="action-icon purple">＋</div>
+
                     <h3>Crear sesión</h3>
+
                     <p>
                         Genera una nueva sesión para que dos
                         participantes respondan el cuestionario.
                     </p>
-                    <a href="#">Crear sesión →</a>
+
+                    <a href="{% url 'sesiones' %}">
+                        Crear sesión →
+                    </a>
+
                 </article>
 
+
+                <!-- CUESTIONARIOS -->
                 <article class="action-card">
+
                     <div class="action-icon blue">☷</div>
+
                     <h3>Cuestionarios</h3>
+
                     <p>
                         Consulta las preguntas y categorías
                         del cuestionario de afinidad.
                     </p>
-                    <a href="#">Ver cuestionarios →</a>
+
+                    <a href="#" >
+                        Ver cuestionarios →
+                    </a>
+
                 </article>
 
+
+                <!-- RESULTADOS -->
                 <article class="action-card">
+
                     <div class="action-icon green">▥</div>
+
                     <h3>Consultar resultados</h3>
+
                     <p>
                         Visualiza los porcentajes de coincidencia
                         entre los participantes.
                     </p>
-                    <a href="#">Ver resultados →</a>
+
+                    <a href="{% url 'resultados' %}">
+                        Ver resultados →
+                    </a>
+
                 </article>
 
             </div>
 
         </section>
+
 
         <!-- ACTIVIDAD RECIENTE -->
         <section class="dashboard-section">
 
             <div class="section-heading">
+
                 <div>
                     <h2>Actividad reciente</h2>
-                    <p>Últimos movimientos del sistema</p>
+                    <p>Últimas sesiones registradas</p>
                 </div>
+
+                <a href="{% url 'sesiones' %}">
+                    Ver todas →
+                </a>
+
             </div>
 
-            <div class="activity-empty">
-                <div class="empty-icon">◷</div>
-                <h3>Sin actividad registrada</h3>
-                <p>
-                    Cuando se creen sesiones y se registren
-                    participantes, aparecerán aquí.
-                </p>
+
+            <div class="activity-list">
+
+                {% for sesion in sesiones|slice:":5" %}
+
+                    <article class="activity-item">
+
+                        <div class="activity-icon">
+                            ◷
+                        </div>
+
+                        <div class="activity-information">
+
+                            <strong>{{ sesion.nombre }}</strong>
+
+                            <p>
+                                Código: {{ sesion.codigo }}
+                            </p>
+
+                            <small>
+
+                                {% if sesion.activa %}
+                                    <span class="status-active">
+                                        Sesión activa
+                                    </span>
+                                {% else %}
+                                    <span class="status-inactive">
+                                        Sesión inactiva
+                                    </span>
+                                {% endif %}
+
+                            </small>
+
+                        </div>
+
+                        <a href="{% url 'sesiones' %}">
+                            Consultar
+                        </a>
+
+                    </article>
+
+                {% empty %}
+
+                    <div class="activity-empty">
+
+                        <div class="empty-icon">◷</div>
+
+                        <h3>Sin actividad registrada</h3>
+
+                        <p>
+                            Cuando se creen sesiones y se registren
+                            participantes, aparecerán aquí.
+                        </p>
+
+                        <a href="{% url 'sesiones' %}">
+                            Crear primera sesión →
+                        </a>
+
+                    </div>
+
+                {% endfor %}
+
             </div>
 
         </section>
 
+
+        <!-- PIE DE PÁGINA -->
         <footer class="dashboard-footer">
-            MatchAfinidad © 2026 | Sistema de comparación de afinidades
+
+            MatchAfinidad © 2026 |
+            Sistema de comparación de afinidades
+
         </footer>
 
     </main>
