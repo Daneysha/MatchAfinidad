@@ -284,6 +284,28 @@ button, input {
     margin-top: auto;
 }
 
+.sidebar-bottom {
+    margin-top: auto;
+}
+
+.logout-form {
+    margin: 0;
+}
+
+.logout-form button.nav-item {
+    width: 100%;
+    background: none;
+    border: 0;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.logout:hover {
+    background: #fff0f0;
+    color: #d34b4b;
+}
+
 .logout:hover {
     background: #fff0f0;
     color: #d34b4b;

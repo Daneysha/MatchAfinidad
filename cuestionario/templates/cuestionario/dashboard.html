@@ -29,7 +29,7 @@
                 Sesiones
             </a>
 
-            <a href="{% url 'admin:cuestionario_pregunta_changelist' %}">
+            <a href="{% url 'admin:cuestionario_pregunta_changelist' %}" class="nav-item">
                 <span>☷</span>
                 Cuestionarios
             </a>
@@ -50,7 +50,7 @@
 
         <nav class="sidebar-nav">
 
-            <a href="{% url 'admin:index' %}">
+            <a href="{% url 'admin:index' %}" class="nav-item">
                 <span>⚙</span>
                 Ajustes
             </a>
@@ -244,7 +244,7 @@
                         del cuestionario de afinidad.
                     </p>
 
-                    <a href="#" >
+                    <a href="{% url 'admin:cuestionario_pregunta_changelist' %}">
                         Ver cuestionarios →
                     </a>
 
