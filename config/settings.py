@@ -33,17 +33,22 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
-RENDER_EXTERNAL_HOSTNAME = os.getenv('RENDER_EXTERNAL_HOSTNAME')
+# Orígenes de confianza para formularios POST por HTTPS (incluyen https://)
+# Ejemplo: CSRF_TRUSTED_ORIGINS=https://namechea.online
+CSRF_TRUSTED_ORIGINS = [
+    origen.strip()
+    for origen in os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',')
+    if origen.strip()
+]
 
-if RENDER_EXTERNAL_HOSTNAME:
-    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
-
-CSRF_TRUSTED_ORIGINS = []
-
-if RENDER_EXTERNAL_HOSTNAME:
-    CSRF_TRUSTED_ORIGINS.append(
-        f'https://{RENDER_EXTERNAL_HOSTNAME}'
-    )
+# Seguridad cuando el sitio se sirve por HTTPS (VPS con Nginx/Caddy delante).
+# Se activa con USAR_HTTPS=True en el .env del servidor.
+# Requiere que el proxy envíe la cabecera X-Forwarded-Proto, por ejemplo en
+# Nginx:  proxy_set_header X-Forwarded-Proto $scheme;
+if os.getenv('USAR_HTTPS', 'False').lower() == 'true':
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # Application definition
 

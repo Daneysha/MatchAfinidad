@@ -1,9 +1,9 @@
-
 from django.urls import path
 from . import views
 
 urlpatterns = [
     path('', views.login_view, name='login'),
+    path('salir/', views.logout_view, name='logout'),
     path('dashboard/', views.dashboard_view, name='dashboard'),
     path('sesiones/', views.sesiones_view, name='sesiones'),
     path('participantes/', views.participantes_view, name='participantes'),

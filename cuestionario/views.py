@@ -1,19 +1,90 @@
-
-from django.http import JsonResponse
-from django.views.decorators.http import require_POST, require_GET
-from .models import Opcion, Respuesta
-
 import secrets
+from collections import defaultdict
 
-from django.shortcuts import render, redirect
 from django.contrib import messages
+from django.contrib.admin.views.decorators import staff_member_required
 from django.db import transaction
+from django.db.models import Count, Prefetch, Q
+from django.http import JsonResponse
+from django.shortcuts import render, redirect
+from django.views.decorators.http import require_GET, require_POST
 
 from .models import (
+    Opcion,
+    Participante,
     Pregunta,
+    Respuesta,
     SesionMatch,
-    Participante
 )
+
+
+# ==========================================
+# FUNCIONES AUXILIARES
+# ==========================================
+
+def _sesiones_con_avance():
+    """
+    Sesiones con sus participantes, ya ordenados por número y con
+    'respuestas_activas': cuántas preguntas ACTIVAS ha respondido cada uno.
+    Todo en 2 consultas, en lugar de una consulta por participante.
+    """
+    participantes = (
+        Participante.objects
+        .annotate(
+            respuestas_activas=Count(
+                'respuestas',
+                filter=Q(respuestas__pregunta__activa=True)
+            )
+        )
+        .order_by('numero')
+    )
+
+    return SesionMatch.objects.prefetch_related(
+        Prefetch('participantes', queryset=participantes)
+    )
+
+
+def _contar_completadas(sesiones, total_preguntas):
+    """Una sesión está completada si sus 2 participantes respondieron todo."""
+    completadas = 0
+
+    for sesion in sesiones:
+        participantes = list(sesion.participantes.all())
+
+        if (
+            total_preguntas > 0
+            and len(participantes) == 2
+            and all(
+                p.respuestas_activas >= total_preguntas
+                for p in participantes
+            )
+        ):
+            completadas += 1
+
+    return completadas
+
+
+def _comparar_respuestas(respuestas_a, respuestas_b):
+    """
+    Recibe dos diccionarios {pregunta_id: (x, y)} y devuelve
+    (coincidencias, preguntas_evaluadas, porcentaje).
+    El porcentaje es None si no hay preguntas respondidas por ambos.
+    """
+    comunes = respuestas_a.keys() & respuestas_b.keys()
+    evaluadas = len(comunes)
+
+    coincidencias = sum(
+        1 for pregunta_id in comunes
+        if respuestas_a[pregunta_id] == respuestas_b[pregunta_id]
+    )
+
+    porcentaje = (
+        round((coincidencias / evaluadas) * 100, 2)
+        if evaluadas > 0
+        else None
+    )
+
+    return coincidencias, evaluadas, porcentaje
 
 
 def login_view(request):
@@ -68,15 +139,19 @@ def login_view(request):
     return render(request, 'cuestionario/login.html')
 
 
+@require_POST
+def logout_view(request):
+    """Cierra la sesión (participante o administrador) y vuelve al login."""
+    request.session.flush()
+    messages.success(request, 'Cerraste sesión correctamente.')
+    return redirect('login')
 
+
+@staff_member_required
 def dashboard_view(request):
 
     # Recuperar las sesiones registradas
-    sesiones = (
-        SesionMatch.objects
-        .prefetch_related('participantes')
-        .order_by('-id')
-    )
+    sesiones = _sesiones_con_avance().order_by('-id')
 
     # Estadísticas generales
     total_sesiones = sesiones.count()
@@ -88,21 +163,9 @@ def dashboard_view(request):
     ).count()
 
     # Contar sesiones completadas
-    sesiones_completadas = 0
-
-    for sesion in sesiones:
-
-        participantes = list(sesion.participantes.all())
-
-        if (
-            total_preguntas > 0
-            and len(participantes) == 2
-            and all(
-                participante.respuestas.count() >= total_preguntas
-                for participante in participantes
-            )
-        ):
-            sesiones_completadas += 1
+    sesiones_completadas = _contar_completadas(
+        sesiones, total_preguntas
+    )
 
     sesiones_pendientes = (
         total_sesiones - sesiones_completadas
@@ -124,6 +187,7 @@ def dashboard_view(request):
     )
 
 
+@staff_member_required
 def sesiones_view(request):
 
     if request.method == 'POST':
@@ -233,11 +297,7 @@ def sesiones_view(request):
         None
     )
 
-    sesiones = (
-        SesionMatch.objects
-        .prefetch_related('participantes')
-        .all()
-    )
+    sesiones = _sesiones_con_avance()
 
     total_sesiones = sesiones.count()
 
@@ -245,21 +305,9 @@ def sesiones_view(request):
         activa=True
     ).count()
 
-    sesiones_completadas = 0
-
-    for sesion in sesiones:
-
-        participantes = list(sesion.participantes.all())
-
-        if (
-            total_preguntas > 0
-            and len(participantes) == 2
-            and all(
-                participante.respuestas.count() >= total_preguntas
-                for participante in participantes
-            )
-        ):
-            sesiones_completadas += 1
+    sesiones_completadas = _contar_completadas(
+        sesiones, total_preguntas
+    )
 
     sesiones_pendientes = (
         total_sesiones - sesiones_completadas
@@ -276,7 +324,6 @@ def sesiones_view(request):
             'credenciales': credenciales,
         }
     )
-
 
 
 def cuestionario_view(request):
@@ -345,7 +392,6 @@ def cuestionario_view(request):
             'opciones': opciones,
         })
 
-    
     # Recuperar las respuestas guardadas del participante
     respuestas_db = (
         Respuesta.objects
@@ -370,7 +416,6 @@ def cuestionario_view(request):
             'respuestas_guardadas': respuestas_guardadas,
         }
     )
-
 
 
 @require_POST
@@ -491,48 +536,19 @@ def calcular_coincidencia_view(request):
             'error': 'Todavía no existe otro participante.'
         }, status=404)
 
-    # Recuperar las respuestas de ambos participantes
-    respuestas_actuales = {
-        respuesta.pregunta_id: (
-            respuesta.coordenada_x,
-            respuesta.coordenada_y
-        )
-        for respuesta in Respuesta.objects.filter(
-            participante=participante
-        )
-    }
+    # Recuperar las respuestas (de preguntas activas) de ambos participantes
+    def _respuestas_de(persona):
+        return {
+            r.pregunta_id: (r.coordenada_x, r.coordenada_y)
+            for r in Respuesta.objects.filter(
+                participante=persona,
+                pregunta__activa=True
+            )
+        }
 
-    respuestas_otro = {
-        respuesta.pregunta_id: (
-            respuesta.coordenada_x,
-            respuesta.coordenada_y
-        )
-        for respuesta in Respuesta.objects.filter(
-            participante=otro_participante
-        )
-    }
-
-    # Obtener las preguntas respondidas por ambos
-    preguntas_comunes = (
-        respuestas_actuales.keys()
-        & respuestas_otro.keys()
-    )
-
-    # Contar las coincidencias de coordenadas
-    coincidencias = sum(
-        1
-        for pregunta_id in preguntas_comunes
-        if respuestas_actuales[pregunta_id]
-        == respuestas_otro[pregunta_id]
-    )
-
-    total_evaluadas = len(preguntas_comunes)
-
-    # Calcular porcentaje
-    porcentaje = (
-        round((coincidencias / total_evaluadas) * 100, 2)
-        if total_evaluadas > 0
-        else None
+    coincidencias, total_evaluadas, porcentaje = _comparar_respuestas(
+        _respuestas_de(participante),
+        _respuestas_de(otro_participante)
     )
 
     return JsonResponse({
@@ -543,10 +559,12 @@ def calcular_coincidencia_view(request):
         'porcentaje': porcentaje,
     })
 
+
 # ==========================================
 # VISTA DE PARTICIPANTES
 # ==========================================
 
+@staff_member_required
 def participantes_view(request):
 
     participantes = (
@@ -571,25 +589,34 @@ def participantes_view(request):
 # VISTA DE RESULTADOS
 # ==========================================
 
+@staff_member_required
 def resultados_view(request):
 
-    sesiones = (
-        SesionMatch.objects
-        .prefetch_related('participantes')
-        .order_by('-creada_en')
-    )
+    sesiones = _sesiones_con_avance().order_by('-creada_en')
 
     total_preguntas = Pregunta.objects.filter(
         activa=True
     ).count()
 
+    # Todas las respuestas de preguntas activas en UNA sola consulta,
+    # agrupadas por participante: {participante_id: {pregunta_id: (x, y)}}
+    respuestas_por_participante = defaultdict(dict)
+
+    filas = Respuesta.objects.filter(
+        pregunta__activa=True
+    ).values_list(
+        'participante_id', 'pregunta_id', 'coordenada_x', 'coordenada_y'
+    )
+
+    for participante_id, pregunta_id, x, y in filas:
+        respuestas_por_participante[participante_id][pregunta_id] = (x, y)
+
     resultados = []
 
     for sesion in sesiones:
 
-        participantes = list(
-            sesion.participantes.all().order_by('numero')
-        )
+        # Ya vienen ordenados por número gracias al Prefetch
+        participantes = list(sesion.participantes.all())
 
         coincidencias = 0
         preguntas_evaluadas = 0
@@ -598,49 +625,12 @@ def resultados_view(request):
 
         if len(participantes) == 2:
 
-            # Recuperar respuestas de ambos participantes
-            respuestas_p1 = {
-                respuesta.pregunta_id: (
-                    respuesta.coordenada_x,
-                    respuesta.coordenada_y
-                )
-                for respuesta in Respuesta.objects.filter(
-                    participante=participantes[0],
-                    pregunta__activa=True
-                )
-            }
+            respuestas_p1 = respuestas_por_participante[participantes[0].id]
+            respuestas_p2 = respuestas_por_participante[participantes[1].id]
 
-            respuestas_p2 = {
-                respuesta.pregunta_id: (
-                    respuesta.coordenada_x,
-                    respuesta.coordenada_y
-                )
-                for respuesta in Respuesta.objects.filter(
-                    participante=participantes[1],
-                    pregunta__activa=True
-                )
-            }
-
-            # Preguntas que ambos han respondido
-            preguntas_comunes = (
-                respuestas_p1.keys() & respuestas_p2.keys()
+            coincidencias, preguntas_evaluadas, porcentaje = (
+                _comparar_respuestas(respuestas_p1, respuestas_p2)
             )
-
-            preguntas_evaluadas = len(preguntas_comunes)
-
-            # Comparar las coordenadas de sus respuestas
-            coincidencias = sum(
-                1
-                for pregunta_id in preguntas_comunes
-                if respuestas_p1[pregunta_id] == respuestas_p2[pregunta_id]
-            )
-
-            # Calcular porcentaje de afinidad
-            if preguntas_evaluadas > 0:
-                porcentaje = round(
-                    (coincidencias / preguntas_evaluadas) * 100,
-                    2
-                )
 
             # Comprobar si ambos terminaron el cuestionario
             completada = (

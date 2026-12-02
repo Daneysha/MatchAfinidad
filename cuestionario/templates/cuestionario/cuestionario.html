@@ -14,18 +14,19 @@
         </div>
 
         <nav class="sidebar-nav">
-            <span class="menu-label">MENÚ PRINCIPAL</span>
-            <a href="/dashboard/" class="nav-item"><span>▦</span> Panel principal</a>
-            <a href="/sesiones/" class="nav-item"><span>◷</span> Sesiones</a>
-            <a href="/cuestionario/" class="nav-item active"><span>☷</span> Cuestionario</a>
-            <a href="#" class="nav-item"><span>♙</span> Participantes</a>
-            <a href="#" class="nav-item"><span>▥</span> Resultados</a>
-        </nav>
+            <span class="menu-label">MENÚ</span>
+                <a href="{% url 'cuestionario' %}" class="nav-item active"><span>☷</span> Cuestionario</a>
+            </nav>
 
-        <div class="sidebar-bottom">
-            <a href="/" class="nav-item"><span>↪</span> Cerrar sesión</a>
-        </div>
-    </aside>
+            <div class="sidebar-bottom">
+                <form method="post" action="{% url 'logout' %}" class="logout-form">
+                    {% csrf_token %}
+                    <button type="submit" class="nav-item logout">
+                        <span>↪</span> Cerrar sesión
+                    </button>
+                </form>
+            </div>
+        </aside>
 
     <main class="dashboard-main">
 

@@ -17,15 +17,15 @@
         <p class="menu-label">MENÚ PRINCIPAL</p>
 
         <nav class="sidebar-nav">
-            <a href="/dashboard/" class="nav-item">
+            <a href="{% url 'dashboard' %}" class="nav-item">
                 <span>▦</span> Panel principal
             </a>
 
-            <a href="/sesiones/" class="nav-item active">
+            <a href="{% url 'sesiones' %}" class="nav-item active">
                 <span>◷</span> Sesiones
             </a>
 
-            <a href="/cuestionario/" class="nav-item">
+            <a href="{% url 'admin:cuestionario_pregunta_changelist' %}" class="nav-item">
                 <span>☷</span> Cuestionarios
             </a>
 
@@ -41,9 +41,12 @@
         </nav>
 
         <div class="sidebar-bottom">
-            <a href="/" class="nav-item logout">
-                <span>↪</span> Cerrar sesión
-            </a>
+            <form method="post" action="{% url 'logout' %}" class="logout-form">
+                {% csrf_token %}
+                <button type="submit" class="nav-item logout">
+                    <span>↪</span> Cerrar sesión
+                </button>
+            </form>
         </div>
 
     </aside>

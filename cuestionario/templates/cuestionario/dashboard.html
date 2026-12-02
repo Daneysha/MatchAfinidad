@@ -29,7 +29,7 @@
                 Sesiones
             </a>
 
-            <a href="#" class="nav-item">
+            <a href="{% url 'admin:cuestionario_pregunta_changelist' %}">
                 <span>☷</span>
                 Cuestionarios
             </a>
@@ -50,7 +50,7 @@
 
         <nav class="sidebar-nav">
 
-            <a href="#" class="nav-item">
+            <a href="{% url 'admin:index' %}">
                 <span>⚙</span>
                 Ajustes
             </a>
@@ -59,10 +59,12 @@
 
         <div class="sidebar-bottom">
 
-            <a href="{% url 'login' %}" class="nav-item logout">
-                <span>↪</span>
-                Cerrar sesión
-            </a>
+            <form method="post" action="{% url 'logout' %}" class="logout-form">
+                {% csrf_token %}
+                <button type="submit" class="nav-item logout">
+                    <span>↪</span> Cerrar sesión
+                </button>
+            </form>
 
         </div>
 
