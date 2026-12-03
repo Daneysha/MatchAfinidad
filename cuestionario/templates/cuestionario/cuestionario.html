@@ -136,8 +136,11 @@
                 <!-- Gráfica de coincidencia -->
                 <div class="match-chart-container">
                     <h3>Distribución de respuestas</h3>
-                    <canvas id="match-chart" role="img"
-                            aria-label="Gráfica de coincidencias y diferencias entre respuestas"></canvas>
+                    <div class="match-chart-plot">
+                        <canvas id="match-chart" role="img"
+                                aria-label="Gráfica de coincidencias y diferencias entre respuestas"></canvas>
+                        <strong id="match-chart-percentage" class="match-chart-percentage" aria-hidden="true">--%</strong>
+                    </div>
                 </div>
 
                 <div class="match-details">

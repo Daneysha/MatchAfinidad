@@ -1,0 +1,51 @@
+{% extends 'cuestionario/base.html' %}
+
+{% block title %}Inicio | MatchAfinidad{% endblock %}
+
+{% block content %}
+<main class="public-home">
+    <header class="public-home-header">
+        <a class="public-brand" href="{% url 'inicio' %}">
+            <span class="public-brand-icon">M</span>
+            <span>MatchAfinidad</span>
+        </a>
+        <a class="public-login-link" href="{% url 'login' %}">Ingresar</a>
+    </header>
+
+    {% if messages %}
+        <div class="public-messages">
+            {% for message in messages %}
+                <p class="dashboard-message {{ message.tags }}">{{ message }}</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <section class="public-hero">
+        <div class="public-hero-copy">
+            <p class="public-eyebrow">CUESTIONARIO DE AFINIDAD</p>
+            <h1>Descubre cuánto coinciden sus respuestas.</h1>
+            <p>
+                Responde las preguntas junto con otra persona y consulta su
+                afinidad conforme ambos avanzan.
+            </p>
+            <a class="welcome-button public-cta" href="{% url 'login' %}">
+                Ingresar al cuestionario
+            </a>
+            <small>Necesitas el código de sesión y tu token personal.</small>
+        </div>
+        <div class="public-hero-mark" aria-hidden="true">M</div>
+    </section>
+
+    <section class="public-stats" aria-label="Resumen general">
+        <article><strong>{{ total_sesiones|default:0 }}</strong><span>sesiones creadas</span></article>
+        <article><strong>{{ total_participantes|default:0 }}</strong><span>participantes</span></article>
+        <article><strong>{{ sesiones_completadas|default:0 }}</strong><span>sesiones completadas</span></article>
+        <article><strong>{{ total_preguntas|default:0 }}</strong><span>preguntas activas</span></article>
+    </section>
+
+    <footer class="public-home-footer">
+        <span>MatchAfinidad © 2026 · Sistema de comparación de afinidades</span>
+        <a href="{% url 'dashboard' %}">Acceso administrador</a>
+    </footer>
+</main>
+{% endblock %}

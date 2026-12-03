@@ -43,12 +43,14 @@ document.addEventListener("DOMContentLoaded", function () {
     const matchCount = document.getElementById("match-count");
     const evaluatedCount = document.getElementById("evaluated-count");
     const matchStatus = document.getElementById("match-status");
+    const matchChartPercentage = document.getElementById("match-chart-percentage");
     const soundToggleButton = document.getElementById("toggle-match-sound");
     const soundStatus = document.getElementById("match-sound-status");
 
     let audioContext = null;
     let sonidoActivo = false;
     let ultimoPorcentajeConSonido = null;
+    let sesionParticipanteInvalida = false;
 
     // Elemento donde se dibujará la gráfica
     const matchChartCanvas = document.getElementById("match-chart");
@@ -127,6 +129,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Controlar la pregunta que se está mostrando
     let preguntaActual = 0;
+    let guardandoRespuesta = false;
 
     // El avance representa respuestas guardadas, no la pregunta que se está viendo.
     function actualizarProgreso() {
@@ -254,6 +257,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const respuesta = await fetch("/guardar-respuesta/", {
                 method: "POST",
+                credentials: "same-origin",
                 headers: {
                     "Content-Type": "application/x-www-form-urlencoded",
                     "X-CSRFToken": obtenerCSRF()
@@ -261,9 +265,15 @@ document.addEventListener("DOMContentLoaded", function () {
                 body: datos
             });
 
-            const resultado = await respuesta.json();
+            const resultado = await respuesta.json().catch(() => ({}));
 
             if (!respuesta.ok) {
+                if (respuesta.status === 401) {
+                    throw new Error(
+                        "Tu sesión de participante ya no está activa. " +
+                        "Vuelve a iniciar sesión; esta respuesta no se guardó."
+                    );
+                }
                 throw new Error(
                     resultado.error || "No se pudo guardar la respuesta."
                 );
@@ -281,10 +291,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             console.error("Error al guardar:", error);
 
-            alert(
-                "No se pudo guardar tu respuesta. " +
-                "Comprueba tu conexión e inténtalo nuevamente."
-            );
+            alert(error.message || "No se pudo guardar tu respuesta.");
 
             return false;
         }
@@ -294,6 +301,7 @@ document.addEventListener("DOMContentLoaded", function () {
     async function actualizarCoincidencia() {
 
         if (
+            sesionParticipanteInvalida ||
             !matchPercentage ||
             !matchProgressFill ||
             !matchCount ||
@@ -309,13 +317,21 @@ document.addEventListener("DOMContentLoaded", function () {
                 "/calcular-coincidencia/",
                 {
                     method: "GET",
+                    credentials: "same-origin",
                     cache: "no-store"
                 }
             );
 
-            const resultado = await respuesta.json();
+            const resultado = await respuesta.json().catch(() => ({}));
 
             if (!respuesta.ok) {
+                if (respuesta.status === 401) {
+                    sesionParticipanteInvalida = true;
+                    matchStatus.textContent =
+                        "Tu sesión de participante ya no está activa. " +
+                        "Vuelve a iniciar sesión para consultar la afinidad.";
+                    return;
+                }
                 throw new Error(
                     resultado.error || "No se pudo calcular la coincidencia."
                 );
@@ -325,6 +341,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (resultado.porcentaje === null) {
 
                 matchPercentage.textContent = "--%";
+                if (matchChartPercentage) matchChartPercentage.textContent = "--%";
                 matchProgressFill.style.width = "0%";
                 matchCount.textContent = "0";
                 evaluatedCount.textContent = "0";
@@ -355,6 +372,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
             // Actualizar porcentaje
             matchPercentage.textContent = `${porcentaje}%`;
+            if (matchChartPercentage) {
+                matchChartPercentage.textContent = `${porcentaje}%`;
+            }
             reproducirSonidoAfinidad(porcentaje);
 
             matchProgressFill.style.width =
@@ -456,41 +476,71 @@ document.addEventListener("DOMContentLoaded", function () {
             // Guardar respuesta al seleccionar
             radio.addEventListener("change", async function () {
 
+                if (guardandoRespuesta) return;
+
+                const respuestaAnterior = respuestas[pregunta.codigo] || null;
+                guardandoRespuesta = true;
+
                 // Deshabilitar opciones mientras se guarda
                 answerOptions
                     .querySelectorAll("input")
                     .forEach(input => input.disabled = true);
+                previousButton.disabled = true;
+                nextButton.disabled = true;
 
-                const guardada = await guardarRespuesta(
-                    pregunta.codigo,
-                    opcion.clave
-                );
+                let guardada = false;
+                try {
+                    guardada = await guardarRespuesta(
+                        pregunta.codigo,
+                        opcion.clave
+                    );
 
-                if (guardada) {
+                    if (guardada) {
 
-                    respuestas[pregunta.codigo] = opcion.clave;
-                    actualizarProgreso();
+                        respuestas[pregunta.codigo] = opcion.clave;
+                        actualizarProgreso();
+
+                        answerOptions
+                            .querySelectorAll(".answer-option")
+                            .forEach(elemento => {
+                                elemento.classList.remove("selected");
+                            });
+
+                        label.classList.add("selected");
+
+                        // Actualizar porcentaje y gráfica
+                        actualizarCoincidencia();
+
+                    } else {
+
+                        // Si falló al cambiar una respuesta, conservar la
+                        // selección que sí estaba guardada previamente.
+                        answerOptions
+                            .querySelectorAll(".answer-option")
+                            .forEach(elemento => {
+                                elemento.classList.remove("selected");
+                            });
+
+                        answerOptions
+                            .querySelectorAll('input[name="respuesta"]')
+                            .forEach(input => {
+                                input.checked = input.value === respuestaAnterior;
+                                if (input.checked) {
+                                    input.closest(".answer-option")
+                                        ?.classList.add("selected");
+                                }
+                            });
+                    }
+                } finally {
+                    guardandoRespuesta = false;
 
                     answerOptions
-                        .querySelectorAll(".answer-option")
-                        .forEach(elemento => {
-                            elemento.classList.remove("selected");
-                        });
+                        .querySelectorAll("input")
+                        .forEach(input => input.disabled = false);
 
-                    label.classList.add("selected");
-
-                    // Actualizar porcentaje y gráfica
-                    actualizarCoincidencia();
-
-                } else {
-
-                    radio.checked = false;
+                    previousButton.disabled = preguntaActual === 0;
+                    nextButton.disabled = false;
                 }
-
-                // Habilitar nuevamente las opciones
-                answerOptions
-                    .querySelectorAll("input")
-                    .forEach(input => input.disabled = false);
             });
 
             label.appendChild(radio);
@@ -511,7 +561,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Botón anterior
     previousButton.addEventListener("click", function () {
 
-        if (preguntaActual > 0) {
+        if (!guardandoRespuesta && preguntaActual > 0) {
             preguntaActual--;
             mostrarPregunta();
         }
@@ -520,6 +570,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Botón siguiente
     nextButton.addEventListener("click", function () {
+
+        if (guardandoRespuesta) return;
 
         const pregunta = preguntas[preguntaActual];
 
@@ -551,6 +603,10 @@ document.addEventListener("DOMContentLoaded", function () {
     actualizarCoincidencia();
 
     // Actualizar automáticamente cada 3 segundos
-    setInterval(actualizarCoincidencia, 3000);
+    setInterval(() => {
+        if (!sesionParticipanteInvalida) {
+            actualizarCoincidencia();
+        }
+    }, 3000);
 
 });

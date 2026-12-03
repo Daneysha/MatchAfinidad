@@ -87,6 +87,26 @@ def _comparar_respuestas(respuestas_a, respuestas_b):
     return coincidencias, evaluadas, porcentaje
 
 
+@require_GET
+def inicio_view(request):
+    """Página pública sin datos personales ni credenciales de sesiones."""
+    sesiones = _sesiones_con_avance()
+    total_preguntas = Pregunta.objects.filter(activa=True).count()
+
+    return render(
+        request,
+        'cuestionario/inicio.html',
+        {
+            'total_sesiones': sesiones.count(),
+            'total_participantes': Participante.objects.count(),
+            'sesiones_completadas': _contar_completadas(
+                sesiones, total_preguntas
+            ),
+            'total_preguntas': total_preguntas,
+        }
+    )
+
+
 def login_view(request):
 
     if request.method == 'POST':
