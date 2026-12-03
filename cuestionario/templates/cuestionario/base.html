@@ -18,11 +18,13 @@
     {% block content %}
     {% endblock %}
 
-    <!-- Biblioteca para crear gráficas -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    {% block scripts %}
+        <!-- Biblioteca para crear gráficas -->
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-    <!-- JavaScript del cuestionario -->
-    <script src="{% static 'cuestionario/js/cuestionario.js' %}"></script>
+        <!-- JavaScript del cuestionario -->
+        <script src="{% static 'cuestionario/js/cuestionario.js' %}"></script>
+    {% endblock %}
 
 </body>
 </html>

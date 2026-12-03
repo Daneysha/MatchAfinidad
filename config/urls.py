@@ -18,6 +18,8 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 
+admin.site.login_template = 'cuestionario/admin_login.html'
+
 urlpatterns = [
 
     # Panel de administración de Django

@@ -1,0 +1,46 @@
+{% extends 'cuestionario/base.html' %}
+
+{% block title %}Acceso administrador | MatchAfinidad{% endblock %}
+
+{% block scripts %}{% endblock %}
+
+{% block content %}
+<main class="login-container">
+    <section class="login-card" aria-labelledby="admin-login-title">
+        <header class="logo">
+            <div class="logo-icon" aria-hidden="true">M</div>
+            <h1 id="admin-login-title">Acceso administrador</h1>
+            <p>MatchAfinidad</p>
+        </header>
+
+        {% if form.non_field_errors %}
+            <div class="messages" role="alert">
+                {% for error in form.non_field_errors %}
+                    <p class="message">{{ error }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <form method="post" action="{{ app_path }}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+
+            {% for field in form %}
+                <div class="form-group">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% for error in field.errors %}
+                        <p class="message" role="alert">{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+
+            <button type="submit" class="btn-primary">Iniciar sesión</button>
+        </form>
+
+        <footer class="login-footer">
+            <a href="{% url 'inicio' %}">← Volver al inicio</a>
+        </footer>
+    </section>
+</main>
+{% endblock %}
