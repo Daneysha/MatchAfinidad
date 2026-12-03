@@ -1,0 +1,56 @@
+{% extends 'cuestionario/base.html' %}
+
+{% block title %}Sesión creada | MatchAfinidad{% endblock %}
+
+{% block content %}
+<main class="login-container">
+    <section class="login-card" aria-labelledby="sesion-creada-titulo">
+        <header class="logo">
+            <div class="logo-icon" aria-hidden="true">M</div>
+            <h1 id="sesion-creada-titulo">Sesión creada</h1>
+            <p>Guarda tus datos y envía la invitación a la otra persona.</p>
+        </header>
+
+        <div class="form-group">
+            <label for="datos-personales">Tus datos de acceso</label>
+            <textarea class="share-credentials" id="datos-personales" rows="4" readonly>
+Código: {{ codigo }}
+Nombre: {{ creador.nombre }}
+Token: {{ creador.token }}</textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="invitacion">Invitación para {{ invitado.nombre }}</label>
+            <textarea class="share-credentials" id="invitacion" rows="6" readonly>
+Entra en {{ url_entrada }}
+Código: {{ codigo }}
+Nombre: {{ invitado.nombre }}
+Token: {{ invitado.token }}</textarea>
+        </div>
+
+        <button id="copiar-invitacion" class="btn-primary" type="button">Copiar invitación</button>
+        <p id="estado-invitacion" role="status"></p>
+
+        <footer class="login-footer">
+            <a href="{% url 'login' %}">Entrar al cuestionario</a>
+        </footer>
+    </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById("copiar-invitacion").addEventListener("click", async () => {
+        const invitacion = document.getElementById("invitacion");
+        const estado = document.getElementById("estado-invitacion");
+        try {
+            await navigator.clipboard.writeText(invitacion.value);
+            estado.textContent = "Invitación copiada.";
+        } catch {
+            invitacion.focus();
+            invitacion.select();
+            estado.textContent = "Copia el texto seleccionado para compartirlo.";
+        }
+    });
+</script>
+{% endblock %}

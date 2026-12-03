@@ -1,0 +1,41 @@
+{% extends 'cuestionario/base.html' %}
+
+{% block title %}Crear sesión | MatchAfinidad{% endblock %}
+{% block scripts %}{% endblock %}
+
+{% block content %}
+<main class="login-container">
+    <section class="login-card" aria-labelledby="crear-sesion-titulo">
+        <header class="logo">
+            <div class="logo-icon" aria-hidden="true">M</div>
+            <h1 id="crear-sesion-titulo">Crear sesión</h1>
+            <p>Escribe los nombres tal como los usarán para entrar.</p>
+        </header>
+
+        <form method="post">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                <div class="messages" role="alert">
+                    {% for error in form.non_field_errors %}
+                        <p class="message">{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            {% for field in form %}
+                <div class="form-group">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% for error in field.errors %}
+                        <p class="message" role="alert">{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+            <button type="submit" class="btn-primary">Crear sesión</button>
+        </form>
+
+        <footer class="login-footer">
+            <a href="{% url 'login' %}">Ya tengo un código</a>
+        </footer>
+    </section>
+</main>
+{% endblock %}

@@ -1,13 +1,18 @@
+import logging
 import secrets
 from collections import defaultdict
 
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.db.models import Count, Prefetch, Q
 from django.http import JsonResponse
 from django.shortcuts import render, redirect
-from django.views.decorators.http import require_GET, require_POST
+from django.urls import reverse
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_POST, require_http_methods
+
+from .forms import CrearSesionForm
 
 from .models import (
     Opcion,
@@ -16,6 +21,8 @@ from .models import (
     Respuesta,
     SesionMatch,
 )
+
+logger = logging.getLogger(__name__)
 
 
 # ==========================================
@@ -105,6 +112,74 @@ def inicio_view(request):
             'total_preguntas': total_preguntas,
         }
     )
+
+
+def _crear_sesion(nombre1, nombre2, *, nombre='', descripcion=''):
+    with transaction.atomic():
+        codigo = secrets.token_hex(4).upper()
+        while SesionMatch.objects.filter(codigo=codigo).exists():
+            codigo = secrets.token_hex(4).upper()
+
+        sesion = SesionMatch.objects.create(
+            codigo=codigo,
+            nombre=nombre or f'Sesión {codigo}',
+            descripcion=descripcion,
+        )
+        participantes = []
+        for numero, nombre_participante in enumerate((nombre1, nombre2), start=1):
+            participante = Participante.objects.create(
+                sesion=sesion,
+                nombre=nombre_participante,
+                numero=numero,
+                token_acceso=secrets.token_urlsafe(32),
+            )
+            participantes.append({
+                'nombre': participante.nombre,
+                'token': participante.token_acceso,
+                'numero': numero,
+            })
+
+    return {
+        'codigo': sesion.codigo,
+        'nombre_sesion': sesion.nombre,
+        'participantes': participantes,
+    }
+
+
+@never_cache
+@require_http_methods(['GET', 'POST'])
+def crear_sesion_view(request):
+    form = CrearSesionForm(request.POST if request.method == 'POST' else None)
+    if request.method == 'POST' and form.is_valid():
+        try:
+            credenciales = _crear_sesion(
+                form.cleaned_data['participante1'],
+                form.cleaned_data['participante2'],
+            )
+        except DatabaseError:
+            logger.exception('No se pudo crear la sesión pública de afinidad')
+            form.add_error(None, 'No se pudo crear la sesión. Inténtalo nuevamente.')
+        else:
+            request.session['credenciales_sesion_publica'] = credenciales
+            return redirect('sesion_creada')
+
+    return render(request, 'cuestionario/crear_sesion.html', {'form': form})
+
+
+@never_cache
+@require_GET
+def sesion_creada_view(request):
+    credenciales = request.session.get('credenciales_sesion_publica')
+    if not credenciales:
+        return redirect('crear_sesion')
+
+    creador, invitado = credenciales['participantes']
+    return render(request, 'cuestionario/sesion_creada.html', {
+        'codigo': credenciales['codigo'],
+        'creador': creador,
+        'invitado': invitado,
+        'url_entrada': request.build_absolute_uri(reverse('login')),
+    })
 
 
 def login_view(request):
@@ -240,73 +315,23 @@ def sesiones_view(request):
             return redirect('sesiones')
 
         try:
-
-            with transaction.atomic():
-
-                # Generar código único de sesión
-                codigo = secrets.token_hex(4).upper()
-
-                while SesionMatch.objects.filter(
-                    codigo=codigo
-                ).exists():
-                    codigo = secrets.token_hex(4).upper()
-
-                # Generar tokens individuales
-                token1 = secrets.token_urlsafe(32)
-                token2 = secrets.token_urlsafe(32)
-
-                # Crear sesión
-                sesion = SesionMatch.objects.create(
-                    codigo=codigo,
-                    nombre=nombre_sesion,
-                    descripcion=descripcion,
-                    activa=True
-                )
-
-                # Crear participante 1
-                participante1 = Participante.objects.create(
-                    sesion=sesion,
-                    nombre=nombre_participante1,
-                    numero=1,
-                    token_acceso=token1
-                )
-
-                # Crear participante 2
-                participante2 = Participante.objects.create(
-                    sesion=sesion,
-                    nombre=nombre_participante2,
-                    numero=2,
-                    token_acceso=token2
-                )
-
-            # Conservar temporalmente las credenciales para mostrarlas
-            # después de redirigir a la página de sesiones.
-            request.session['credenciales_recientes'] = {
-                'codigo': codigo,
-                'nombre_sesion': nombre_sesion,
-                'participantes': [
-                    {
-                        'nombre': participante1.nombre,
-                        'token': token1,
-                        'numero': 1,
-                    },
-                    {
-                        'nombre': participante2.nombre,
-                        'token': token2,
-                        'numero': 2,
-                    }
-                ]
-            }
-
-            messages.success(
-                request,
-                f'¡Sesión creada correctamente! Código: {codigo}'
+            credenciales = _crear_sesion(
+                nombre_participante1,
+                nombre_participante2,
+                nombre=nombre_sesion,
+                descripcion=descripcion,
             )
-
-        except Exception:
+        except DatabaseError:
+            logger.exception('No se pudo crear la sesión administrativa de afinidad')
             messages.error(
                 request,
                 'Ocurrió un error al crear la sesión. Inténtalo nuevamente.'
+            )
+        else:
+            request.session['credenciales_recientes'] = credenciales
+            messages.success(
+                request,
+                f"¡Sesión creada correctamente! Código: {credenciales['codigo']}"
             )
 
         return redirect('sesiones')

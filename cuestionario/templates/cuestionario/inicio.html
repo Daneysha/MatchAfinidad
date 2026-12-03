@@ -9,7 +9,7 @@
             <span class="public-brand-icon">M</span>
             <span>MatchAfinidad</span>
         </a>
-        <a class="public-login-link" href="{% url 'login' %}">Ingresar</a>
+        <a class="public-login-link" href="{% url 'login' %}">Ya tengo un código</a>
     </header>
 
     {% if messages %}
@@ -28,10 +28,10 @@
                 Responde las preguntas junto con otra persona y consulta su
                 afinidad conforme ambos avanzan.
             </p>
-            <a class="welcome-button public-cta" href="{% url 'login' %}">
-                Ingresar al cuestionario
+            <a class="welcome-button public-cta" href="{% url 'crear_sesion' %}">
+                Crear sesión
             </a>
-            <small>Necesitas el código de sesión y tu token personal.</small>
+            <small>Recibirás un código compartido y un token para cada persona.</small>
         </div>
         <div class="public-hero-mark" aria-hidden="true">M</div>
     </section>
