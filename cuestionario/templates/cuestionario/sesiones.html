@@ -154,28 +154,33 @@
                                 >
                             </div>
 
-                            <button
-                                type="button"
-                                class="btn-primary"
-                                onclick="
-                                    const campo = document.getElementById('token-{{ participante.numero }}');
-                                    campo.type = campo.type === 'password' ? 'text' : 'password';
-                                "
-                            >
-                                Mostrar / ocultar token
-                            </button>
+                            <div class="token-actions">
+                                <button
+                                    type="button"
+                                    class="btn-primary token-toggle"
+                                    aria-controls="token-{{ participante.numero }}"
+                                    onclick="
+                                        const campo = document.getElementById('token-{{ participante.numero }}');
+                                        const mostrar = campo.type === 'password';
+                                        campo.type = mostrar ? 'text' : 'password';
+                                        this.textContent = mostrar ? 'Ocultar token' : 'Mostrar token';
+                                    "
+                                >
+                                    Mostrar token
+                                </button>
 
-                            <button
-                                type="button"
-                                class="btn-primary"
-                                onclick="
-                                    navigator.clipboard.writeText(
-                                        document.getElementById('token-{{ participante.numero }}').value
-                                    ).then(() => alert('Token copiado correctamente'));
-                                "
-                            >
-                                Copiar token
-                            </button>
+                                <button
+                                    type="button"
+                                    class="btn-primary"
+                                    onclick="
+                                        navigator.clipboard.writeText(
+                                            document.getElementById('token-{{ participante.numero }}').value
+                                        ).then(() => alert('Token copiado correctamente'));
+                                    "
+                                >
+                                    Copiar token
+                                </button>
+                            </div>
 
                         </div>
 
